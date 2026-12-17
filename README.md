@@ -1,239 +1,241 @@
 # ReportaYa
 
-**Sistema de reporte y seguimiento de incidencias de mantenimiento para un condominio** · Equipo 5 · TC5062
+**Maintenance issue reporting and tracking system for a condominium** · Team 5 · TC5062
 
-> **Sobre este repositorio.** ReportaYa es el proyecto que hice con mi equipo en el curso de desarrollo de software TC5062 de la Maestría en Inteligencia Artificial Aplicada del Tec de Monterrey (otoño de 2026). Lo subo a mi perfil como parte de mi portafolio; el repositorio original del equipo es [CLA-TC5062-SN2026/TC5062-5](https://github.com/CLA-TC5062-SN2026/TC5062-5) y aquí se conserva su historial completo.
+> **About this repository.** ReportaYa is the project I built with my team in the software development course TC5062 of the Master's in Applied Artificial Intelligence at Tec de Monterrey (fall 2026). I'm uploading it to my profile as part of my portfolio; the team's original repository is [CLA-TC5062-SN2026/TC5062-5](https://github.com/CLA-TC5062-SN2026/TC5062-5), and its full history is preserved here.
 >
-> **Quiénes lo hicimos.** Manuel Medina, Alejandro Arreola, Luis Guerrero y yo, Emmanuel Castañeda «Lupus». Alejandro y Luis escribieron cada uno una versión del SRS, que después unimos entre todos; Manuel hizo los servicios CRUD del backend. Yo me encargué de integrar el frontend (React + Vite), la autenticación con JWT, el despliegue (Docker Compose y Render), la CI y las correcciones finales del flujo de reportes.
+> **Who built it.** Manuel Medina, Alejandro Arreola, Luis Guerrero and me, Emmanuel Castañeda «Lupus». Alejandro and Luis each wrote a version of the SRS, which we then merged together; Manuel built the backend CRUD services. I was in charge of integrating the frontend (React + Vite), JWT authentication, deployment (Docker Compose and Render), CI and the final fixes to the reporting flow.
 >
-> **Colaboración con Claude.** Trabajé con Claude (Anthropic) como asistente durante el proyecto: me ayudó a proponer y revisar código, documentación y pruebas, y algunos commits aparecen a su nombre. Las decisiones, la revisión de lo que se integró y la entrega son mías y del equipo. La retrospectiva ([`S11_A1/retrospectiva_proyecto.md`](S11_A1/retrospectiva_proyecto.md)) describe cómo usamos el agente en cada fase.
+> **Collaboration with Claude.** I worked with Claude (Anthropic) as an assistant during the project: it helped me propose and review code, documentation and tests, and some commits appear under its name. The decisions, the review of what was integrated and the delivery are mine and the team's. The retrospective ([`S11_A1/retrospectiva_proyecto.md`](S11_A1/retrospectiva_proyecto.md)) describes how we used the agent in each phase.
+>
+> **Language.** The app's interface, the code identifiers and the course deliverables (SRS, architecture, retrospective) are in Spanish; this README is in English.
 
-![Python](https://img.shields.io/badge/Python-3.13-3776AB) ![FastAPI](https://img.shields.io/badge/FastAPI-0.165-009688) ![React](https://img.shields.io/badge/React-19.3-61DAFB) ![Pruebas](https://img.shields.io/badge/pruebas-134%2F134-2ea44f) ![Contrato](https://img.shields.io/badge/contrato-68%2F68_operaciones-2ea44f)
+![Python](https://img.shields.io/badge/Python-3.13-3776AB) ![FastAPI](https://img.shields.io/badge/FastAPI-0.165-009688) ![React](https://img.shields.io/badge/React-19.3-61DAFB) ![Tests](https://img.shields.io/badge/tests-134%2F134-2ea44f) ![Contract](https://img.shields.io/badge/contract-68%2F68_operations-2ea44f)
 
-## Qué problema resuelve
+## The problem it solves
 
-En el condominio, las fallas de mantenimiento llegan por WhatsApp, llamadas, la caseta, correo o de palabra, y se anotan en una libreta o una hoja de cálculo. No hay un registro único: los reportes se pierden entre otros mensajes, dos personas reportan lo mismo, nadie sabe en qué estado va cada uno y la Administración no tiene evidencia con fechas para responder a los residentes ni al comité.
+In the condominium, maintenance issues arrive through WhatsApp, phone calls, the gatehouse, email or word of mouth, and get written down in a notebook or a spreadsheet. There is no single record: reports get lost among other messages, two people report the same thing, nobody knows the status of each one, and the Administration has no dated evidence to answer residents or the committee.
 
-**ReportaYa** pone todo en un solo lugar:
+**ReportaYa** puts everything in one place:
 
-- El **residente** reporta desde el celular con fotos y ubicación, y consulta el estado y la visita sin preguntar.
-- La **Administración** y **Vigilancia** capturan los avisos que llegan por otros medios, con la fecha real del aviso.
-- La **Administración** clasifica, asigna y cierra. **Mantenimiento** (personal propio o proveedor) registra el avance y la evidencia fotográfica.
-- El residente confirma si la reparación quedó bien («Ya quedó» / «Sigue fallando»), y nada se cierra sin esa revisión.
-- La Administración mide el tiempo de atención contra un objetivo por prioridad, detecta las fallas recurrentes y lleva al comité un PDF con cifras verificables.
+- The **resident** reports from their phone with photos and location, and checks the status and the scheduled visit without asking.
+- **Administration** and **Security** log notices that arrive through other channels, with the real date of the notice.
+- **Administration** classifies, assigns and closes. **Maintenance** (in-house staff or a contractor) records progress and photo evidence.
+- The resident confirms whether the repair was done right («Ya quedó» / «Sigue fallando», i.e. "It's fixed" / "Still failing"), and nothing is closed without that review.
+- Administration measures response time against a target per priority, detects recurring failures and brings the committee a PDF with verifiable figures.
 
-Requerimientos: [`S03_A1/SRS_equipo.md`](S03_A1/SRS_equipo.md) (27 RF). Trazabilidad: [`S11_A1/matriz_trazabilidad.md`](S11_A1/matriz_trazabilidad.md) (**27 de 27 RF completos**).
+Requirements: [`S03_A1/SRS_equipo.md`](S03_A1/SRS_equipo.md) (27 functional requirements, RF). Traceability: [`S11_A1/matriz_trazabilidad.md`](S11_A1/matriz_trazabilidad.md) (**27 of 27 RF complete**). In the SRS, RF = functional requirement and RNF = non-functional requirement.
 
-## Arquitectura
+## Architecture
 
 ```mermaid
 flowchart LR
-    subgraph Cliente["Navegador (celular o computadora)"]
-        SPA["SPA React 19 + Vite (PWA)<br/>Tailwind · React Router<br/>services/ (apiClient + JWT)"]
-        COLA[("IndexedDB · caché<br/>envíos sin señal (RNF-11)")]
+    subgraph Cliente["Browser (phone or computer)"]
+        SPA["React 19 + Vite SPA (PWA)<br/>Tailwind · React Router<br/>services/ (apiClient + JWT)"]
+        COLA[("IndexedDB · cache<br/>offline submissions (RNF-11)")]
         SPA <--> COLA
     end
-    SPA -- "HTTPS /api/v1 (JSON, multipart, Idempotency-Key)" --> PROXY["Proxy<br/>Vite en desarrollo · Caddy en producción"]
+    SPA -- "HTTPS /api/v1 (JSON, multipart, Idempotency-Key)" --> PROXY["Proxy<br/>Vite in development · Caddy in production"]
     PROXY --> API
-    subgraph API["Backend FastAPI (app/)"]
+    subgraph API["FastAPI backend (app/)"]
         direction TB
-        SEC["security.py<br/>JWT · bcrypt · permisos por rol"]
+        SEC["security.py<br/>JWT · bcrypt · role permissions"]
         R["routers/<br/>auth · catalogo · usuarios · reportes<br/>flujo · archivos · metricas · avisos"]
-        DOM["Dominio<br/>visibilidad.py (matriz 2.3) · reglas.py (estados)<br/>notificaciones.py (avisos) · cuentas.py (enlaces)<br/>reloj.py (RNF-10)"]
+        DOM["Domain<br/>visibilidad.py (matrix 2.3) · reglas.py (states)<br/>notificaciones.py (notices) · cuentas.py (links)<br/>reloj.py (RNF-10)"]
         SEC --> R --> DOM
     end
-    DOM --> DB[("SQLite<br/>db/esquema_bd.sql<br/>33 tablas · disparadores de solo inserción")]
-    DOM --> FILES[["almacen.py · AlmacenArchivos (RNF-08)<br/>disco local o S3 compatible"]]
-    DOM --> MAIL[["correo.py · ServicioCorreo<br/>simulado (correos/*.txt) o SMTP"]]
-    RESP["Respaldo diario (RNF-14)<br/>scripts/respaldo.py"] --> DB
-    TAREA["Tarea periódica (60 s)<br/>reintentos de correo · reportes estancados"] --> DOM
+    DOM --> DB[("SQLite<br/>db/esquema_bd.sql<br/>33 tables · insert-only triggers")]
+    DOM --> FILES[["almacen.py · AlmacenArchivos (RNF-08)<br/>local disk or S3-compatible"]]
+    DOM --> MAIL[["correo.py · ServicioCorreo<br/>simulated (correos/*.txt) or SMTP"]]
+    RESP["Daily backup (RNF-14)<br/>scripts/respaldo.py"] --> DB
+    TAREA["Periodic task (60 s)<br/>email retries · stalled reports"] --> DOM
 ```
 
-- **Una sola colección de reportes, con alcance por rol.** `GET /reports` y `GET /reports/{folio}` devuelven solo lo que la matriz de visibilidad del SRS (2.3) permite a quien pregunta. Un reporte ajeno responde 404, y los campos confidenciales (notas, monto, propietario, responsable) se quitan antes de responder (`app/visibilidad.py`, RNF-05).
-- **Las transiciones de estado son subrecursos creados con POST** (`assignments`, `cycles`, `completions`, `resident-responses`, `closures`, `cancellations`, `reopenings`, `merges`). `app/reglas.py` contiene la tabla de transiciones permitidas (patrón State) y cualquier otra responde 409.
-- **Los avisos se separan del flujo** (patrón Observer). Cada transición dice qué pasó y `notificaciones.py` decide a quién avisar según la tabla de RF-11. El aviso y el correo pendiente se guardan en la misma transacción que el cambio; el correo sale después y se reintenta 3 veces cada 10 minutos.
-- **El reloj se puede fijar** (`app/reloj.py`): las pruebas fijan la hora para verificar los plazos de 72 h, 1 h, 30 días y los tiempos del tablero (RNF-10).
-- **El historial es inalterable:** disparadores de solo inserción en la base y `DELETE` → 403 (RNF-07).
-- **Funciona con mala señal (RNF-11).** La app es una PWA: el service worker guarda la interfaz, las consultas ya hechas quedan en caché y un reporte o un terminado capturado sin señal se guarda con sus fotos en IndexedDB. Se envía solo al volver la conexión con un `Idempotency-Key`, así que un reintento nunca duplica el reporte. El usuario ve cada envío como «Pendiente» o «Enviado» en «Envíos sin conexión».
-- **Archivos y correo detrás de una interfaz** (inversión de dependencias): `ALMACEN=local|s3` y `CORREO_MODO=simulado|smtp` cambian la implementación sin tocar las reglas (RNF-08).
+- **A single collection of reports, scoped by role.** `GET /reports` and `GET /reports/{folio}` return only what the SRS visibility matrix (2.3) allows the requester to see. Someone else's report returns 404, and confidential fields (notes, amount, owner, person in charge) are removed before responding (`app/visibilidad.py`, RNF-05).
+- **State transitions are sub-resources created with POST** (`assignments`, `cycles`, `completions`, `resident-responses`, `closures`, `cancellations`, `reopenings`, `merges`). `app/reglas.py` holds the table of allowed transitions (State pattern) and anything else returns 409.
+- **Notices are decoupled from the flow** (Observer pattern). Each transition says what happened and `notificaciones.py` decides whom to notify according to the RF-11 table. The notice and the pending email are saved in the same transaction as the change; the email is sent afterwards and retried 3 times every 10 minutes.
+- **The clock can be fixed** (`app/reloj.py`): tests fix the time to verify the 72 h, 1 h and 30-day deadlines and the dashboard times (RNF-10).
+- **History is immutable:** insert-only triggers in the database and `DELETE` → 403 (RNF-07).
+- **Works with poor signal (RNF-11).** The app is a PWA: the service worker caches the interface, queries already made stay cached, and a report or a completion captured offline is saved with its photos in IndexedDB. It is sent automatically when the connection returns, with an `Idempotency-Key`, so a retry never duplicates the report. The user sees each submission as «Pendiente» (pending) or «Enviado» (sent) under «Envíos sin conexión» (offline submissions).
+- **Files and email behind an interface** (dependency inversion): `ALMACEN=local|s3` and `CORREO_MODO=simulado|smtp` switch the implementation without touching the rules (RNF-08).
 
-## Stack tecnológico
+## Tech stack
 
-| Capa | Tecnología | Versión | Propósito |
+| Layer | Technology | Version | Purpose |
 |---|---|---|---|
-| Backend | Python | 3.11+ (probado en 3.13) | Lenguaje del API |
-| | FastAPI / Uvicorn | 0.165 / 0.54 | API REST y servidor ASGI |
-| | Pydantic | 2.13 | Validación estricta de los cuerpos (`extra="forbid"`) |
-| | SQLite | 3.x (incluido en Python) | Base de datos (`db/esquema_bd.sql`) |
-| | PyJWT / bcrypt | 2.15 / 5.0 | Sesión con JWT HS256 y contraseñas con hash y sal (RNF-06) |
-| | ReportLab | 5.0 | Exportación del tablero a PDF (RF-23) |
-| | python-multipart, python-dotenv | — | Formularios con fotos y configuración por `.env` |
-| | boto3 | 1.44 | Almacén de fotos S3 compatible: AWS S3, Cloudflare R2, MinIO (RNF-08) |
-| Frontend | React / React DOM | 19.3 | Interfaz (SPA) |
-| | React Router | 7.18 | Rutas y rutas protegidas |
-| | Vite | 8.3 | Servidor de desarrollo y compilación |
-| | Tailwind CSS | 4.3 | Estilos responsivos desde 360 px (RNF-01) |
-| | oxlint | 1.90 | Análisis estático del frontend |
-| | Service worker + IndexedDB | — | PWA instalable y envíos sin conexión (RNF-11), sin dependencias extra |
-| Pruebas | pytest · requests · jsonschema · PyYAML | 8 · 2.31 · 4.20 · 6 | Reglas de negocio y contrato contra el YAML |
-| | moto · aiosmtpd | 5.2 · 1.4 | S3 y servidor SMTP simulados en las pruebas |
-| | Playwright + Chrome · axe-core | 1.63 · 4.14 | E2E, modo sin conexión, subida con red limitada y auditoría WCAG |
-| | httpx (asyncio) | 0.28 | Prueba de carga de RNF-03 (`scripts/prueba_carga.py`) |
-| CI | GitHub Actions | — | flake8, pytest, contrato, lint y build del frontend, imágenes Docker (`.github/workflows/ci.yml`) |
-| Contrato | OpenAPI | 3.0.3 · v1.1.0 | [`backend/openapi_equipo.yaml`](backend/openapi_equipo.yaml) |
+| Backend | Python | 3.11+ (tested on 3.13) | API language |
+| | FastAPI / Uvicorn | 0.165 / 0.54 | REST API and ASGI server |
+| | Pydantic | 2.13 | Strict body validation (`extra="forbid"`) |
+| | SQLite | 3.x (bundled with Python) | Database (`db/esquema_bd.sql`) |
+| | PyJWT / bcrypt | 2.15 / 5.0 | HS256 JWT sessions and salted password hashes (RNF-06) |
+| | ReportLab | 5.0 | Dashboard export to PDF (RF-23) |
+| | python-multipart, python-dotenv | — | Forms with photos and `.env` configuration |
+| | boto3 | 1.44 | S3-compatible photo storage: AWS S3, Cloudflare R2, MinIO (RNF-08) |
+| Frontend | React / React DOM | 19.3 | Interface (SPA) |
+| | React Router | 7.18 | Routes and protected routes |
+| | Vite | 8.3 | Dev server and build |
+| | Tailwind CSS | 4.3 | Responsive styles from 360 px (RNF-01) |
+| | oxlint | 1.90 | Frontend static analysis |
+| | Service worker + IndexedDB | — | Installable PWA and offline submissions (RNF-11), no extra dependencies |
+| Tests | pytest · requests · jsonschema · PyYAML | 8 · 2.31 · 4.20 · 6 | Business rules and contract against the YAML |
+| | moto · aiosmtpd | 5.2 · 1.4 | Simulated S3 and SMTP server in tests |
+| | Playwright + Chrome · axe-core | 1.63 · 4.14 | E2E, offline mode, upload on a throttled network and WCAG audit |
+| | httpx (asyncio) | 0.28 | RNF-03 load test (`scripts/prueba_carga.py`) |
+| CI | GitHub Actions | — | flake8, pytest, contract, frontend lint and build, Docker images (`.github/workflows/ci.yml`) |
+| Contract | OpenAPI | 3.0.3 · v1.1.0 | [`backend/openapi_equipo.yaml`](backend/openapi_equipo.yaml) |
 
-## Instalación y ejecución local
+## Local installation and running
 
-Requisitos: **Python 3.11+**, **Node.js 22 LTS** (Vite 8 pide 20.19 o más) con npm y **Git**.
+Requirements: **Python 3.11+**, **Node.js 22 LTS** (Vite 8 needs 20.19 or later) with npm, and **Git**.
 
 ```bash
-# 1. Clonar el repositorio
+# 1. Clone the repository
 git clone https://github.com/CLA-TC5062-SN2026/TC5062-5.git
 cd TC5062-5
 
-# 2. Backend: entorno, dependencias y variables de entorno
+# 2. Backend: environment, dependencies and environment variables
 cd backend
 python -m venv .venv
 source .venv/bin/activate                 # Windows: .venv\Scripts\activate
-pip install -r requirements-dev.txt        # servidor + herramientas de prueba (la imagen usa requirements.txt)
+pip install -r requirements-dev.txt        # server + test tools (the image uses requirements.txt)
 cp .env.example .env                      # Windows: copy .env.example .env
 python -c "import secrets; print(secrets.token_urlsafe(48))"
-#    ↳ copie ese valor en JWT_SECRET dentro de .env (sin él, el backend no arranca)
+#    ↳ copy that value into JWT_SECRET in .env (without it, the backend won't start)
 
-# 3. Base de datos: elija UNA opción
-python scripts/cargar_demo.py             # condominio de demostración con 16 reportes en todos los estados
-#   o bien, para una instalación real (base vacía + primer Administrador, RF-14-AC-4):
-python scripts/init_db.py --reset --admin-correo admin@su-condominio.mx --admin-nombre "Nombre Apellido"
-#   ↳ el enlace de activación llega por correo (modo simulado: archivo .txt en backend/correos/)
+# 3. Database: choose ONE option
+python scripts/cargar_demo.py             # demo condominium with 16 reports in every state
+#   or, for a real installation (empty database + first Administrator, RF-14-AC-4):
+python scripts/init_db.py --reset --admin-correo admin@your-condo.mx --admin-nombre "First Last"
+#   ↳ the activation link arrives by email (simulated mode: a .txt file in backend/correos/)
 
-# 4. Levantar el backend (http://127.0.0.1:8000, documentación en /docs)
+# 4. Start the backend (http://127.0.0.1:8000, docs at /docs)
 uvicorn app.main:app --port 8000
 
-# 5. Frontend (en otra terminal)
+# 5. Frontend (in another terminal)
 cd ../frontend
 cp .env.example .env                      # Windows: copy .env.example .env
 npm ci
-npm run dev                               # http://localhost:5173 (reenvía /api/v1 al backend)
+npm run dev                               # http://localhost:5173 (proxies /api/v1 to the backend)
 ```
 
-Con los datos de demostración, **todos los usuarios tienen la contraseña `Demo1234!`**:
+With the demo data, **every user has the password `Demo1234!`**:
 
-| Correo | Rol | Para probar |
+| Email | Role | What to try |
 |---|---|---|
-| `admin@reportaya.demo` | Administración · Administrador (Laura Méndez) | Asignar, cerrar, reabrir, tablero, usuarios |
-| `auxiliar@reportaya.demo` | Administración · Auxiliar (Sofía Ramírez) | Recibe 403 al asignar si no tiene delegación (RF-21) |
-| `vigilancia@reportaya.demo` | Vigilancia (Jorge Salas) | Captura desde la caseta; solo ve lo que registró |
-| `mantenimiento@reportaya.demo` | Mantenimiento · personal propio (Ramón Torres) | Iniciar, notas, detener y terminar con evidencia |
-| `bombas@reportaya.demo` | Mantenimiento · proveedor externo (Bombas del Norte) | Bloque de proveedores del tablero |
-| `residente@reportaya.demo` | Residente · inquilina de B-502 (Mariana López) | Reportar, confirmar «Ya quedó» / «Sigue fallando» |
-| `carlos@reportaya.demo`, `ana@reportaya.demo` | Residentes de A-301 y A-402 | Visibilidad entre unidades |
+| `admin@reportaya.demo` | Administration · Administrator (Laura Méndez) | Assign, close, reopen, dashboard, users |
+| `auxiliar@reportaya.demo` | Administration · Assistant (Sofía Ramírez) | Gets 403 when assigning without delegation (RF-21) |
+| `vigilancia@reportaya.demo` | Security (Jorge Salas) | Logs from the gatehouse; sees only what they logged |
+| `mantenimiento@reportaya.demo` | Maintenance · in-house staff (Ramón Torres) | Start, notes, pause and complete with evidence |
+| `bombas@reportaya.demo` | Maintenance · external contractor (Bombas del Norte) | Contractors section of the dashboard |
+| `residente@reportaya.demo` | Resident · tenant of B-502 (Mariana López) | Report, confirm «Ya quedó» / «Sigue fallando» |
+| `carlos@reportaya.demo`, `ana@reportaya.demo` | Residents of A-301 and A-402 | Visibility across units |
 
-Verificación rápida: `GET http://127.0.0.1:8000/health` → `{"estado":"ok","tablas":34,"llavesForaneas":true}`.
+Quick check: `GET http://127.0.0.1:8000/health` → `{"estado":"ok","tablas":34,"llavesForaneas":true}`.
 
-## Ejecución de pruebas
+## Running the tests
 
-Desde `backend/`, con el entorno activado:
+From `backend/`, with the environment active:
 
 ```bash
-# Reglas de negocio: un caso por criterio de aceptación del SRS, con el reloj fijado; además almacén S3
-# simulado, SMTP de prueba, idempotencia y respaldo/restauración (no necesita el servidor)
+# Business rules: one case per SRS acceptance criterion, with the clock fixed; plus simulated S3 storage,
+# test SMTP, idempotency and backup/restore (doesn't need the server)
 python -m pytest -q                                     # 134 passed
 
-# Contrato: compara rutas, códigos y esquemas de cada respuesta contra openapi_equipo.yaml
-python scripts/init_db.py --reset --demo                # base de prueba
-uvicorn app.main:app --port 8000 &                      # en otra terminal
-python tests/test_contrato.py                           # 68 de 68 operaciones · 1,058 verificaciones · 0 fallos
+# Contract: checks routes, status codes and schemas of every response against openapi_equipo.yaml
+python scripts/init_db.py --reset --demo                # test database
+uvicorn app.main:app --port 8000 &                      # in another terminal
+python tests/test_contrato.py                           # 68 of 68 operations · 1,058 checks · 0 failures
 
-# Análisis estático
-flake8 app scripts        # configuración en setup.cfg; 0 hallazgos (complejidad máxima 10)
+# Static analysis
+flake8 app scripts        # configured in setup.cfg; 0 findings (max complexity 10)
 cd ../frontend && npm run lint
 ```
 
-GitHub Actions corre todo lo anterior, la compilación del frontend y la de las imágenes de Docker en cada push a `main` ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)).
+GitHub Actions runs all of the above, plus the frontend build and the Docker image builds, on every push to `main` ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)).
 
-**Pruebas de la interfaz y de los requerimientos no funcionales.** Necesitan `pip install playwright && python -m playwright install chromium` y, salvo la de carga, el backend con `python scripts/cargar_demo.py` recién ejecutado:
+**Interface and non-functional requirement tests.** They need `pip install playwright && python -m playwright install chromium` and, except for the load test, the backend freshly loaded with `python scripts/cargar_demo.py`:
 
-| Prueba | Cómo se corre (desde `frontend/`, salvo la de carga) | Resultado del 26/11/2026 |
+| Test | How to run it (from `frontend/`, except the load test) | Result on 11/26/2026 |
 |---|---|---|
-| Recorrido E2E de los cuatro roles | `npm run dev` y `CAPTURAS=../docs/capturas python e2e/flujo_demo.py` | Pasa, sin errores de JavaScript |
-| RNF-11 · sin conexión | `npm run build && npm run preview -- --port 4173` y `URL=http://localhost:4173 python e2e/sin_conexion.py` | Alta sin señal «Pendiente» → «Enviado» una sola vez; Mantenimiento abre sin señal un asignado ya cargado |
-| RNF-04 · foto de 10 MB a 10 Mbit/s | `npm run dev` y `python e2e/subida_10mb.py` | 9.9 MB en 8.5 s (máximo: 15 s) |
-| RNF-09 y RNF-01 · accesibilidad y ancho mínimo | `npm run dev` y `python e2e/accesibilidad.py` | 48 pantallas (4 roles, a 360 px y 1280 px): 0 infracciones WCAG 2.1 AA con axe-core, texto base de 16 px y sin desplazamiento horizontal |
-| RNF-03 · carga | Desde `backend/`: ver el encabezado de [`scripts/prueba_carga.py`](backend/scripts/prueba_carga.py) | 5,000 reportes, 20 usuarios, 75 s, API en 1 núcleo: 5,605 peticiones sin errores; p95 por consulta de 0.29 a 1.06 s (el más lento, el tablero de RF-13); máximo de memoria del API: 207 MB |
+| E2E walkthrough of the four roles | `npm run dev` and `CAPTURAS=../docs/capturas python e2e/flujo_demo.py` | Passes, no JavaScript errors |
+| RNF-11 · offline | `npm run build && npm run preview -- --port 4173` and `URL=http://localhost:4173 python e2e/sin_conexion.py` | Offline report goes «Pendiente» → «Enviado» exactly once; Maintenance opens an already-loaded assignment offline |
+| RNF-04 · 10 MB photo at 10 Mbit/s | `npm run dev` and `python e2e/subida_10mb.py` | 9.9 MB in 8.5 s (limit: 15 s) |
+| RNF-09 and RNF-01 · accessibility and minimum width | `npm run dev` and `python e2e/accesibilidad.py` | 48 screens (4 roles, at 360 px and 1280 px): 0 WCAG 2.1 AA violations with axe-core, 16 px base text and no horizontal scrolling |
+| RNF-03 · load | From `backend/`: see the header of [`scripts/prueba_carga.py`](backend/scripts/prueba_carga.py) | 5,000 reports, 20 users, 75 s, API on 1 core: 5,605 requests with no errors; p95 per query from 0.29 to 1.06 s (slowest: the RF-13 dashboard); peak API memory: 207 MB |
 
-## Variables de entorno
+## Environment variables
 
-Los valores reales van en `.env`, que **no se versiona**. Las plantillas son `backend/.env.example` y `frontend/.env.example`.
+Real values go in `.env`, which is **not committed**. The templates are `backend/.env.example` and `frontend/.env.example`.
 
 **Backend (`backend/.env`)**
 
-| Variable | Obligatoria | Ejemplo / valor inicial | Propósito |
+| Variable | Required | Example / default | Purpose |
 |---|---|---|---|
-| `JWT_SECRET` | **Sí** | *(aleatorio de 32+ caracteres)* | Firma de los JWT; sin ella el backend no arranca |
-| `JWT_EXPIRATION` | No | `30` | Minutos de inactividad antes de que venza la sesión (RNF-06) |
-| `DATABASE_PATH` | No | `./reportaya.db` | Archivo SQLite |
-| `HOST` / `PORT` | No | `127.0.0.1` / `8000` | Dirección del servidor |
-| `API_PREFIX` | No | `/api/v1` | Prefijo de todas las rutas |
-| `TIMEZONE` | No | `America/Mexico_City` | Zona del condominio: la base guarda UTC y el API responde en esta zona |
-| `UPLOAD_DIR` | No | `./uploads` | Carpeta de fotos y videos |
-| `MAX_FOTO_MB` / `MAX_VIDEO_MB` | No | `10` / `50` | Límites de RF-05 |
-| `CORREO_MODO` | No | `simulado` | `simulado` escribe cada correo como `.txt`; `smtp` lo envía de verdad |
-| `CORREO_BANDEJA_DIR` | No | `./correos` | Carpeta de los correos simulados (aquí llegan los enlaces de activación) |
-| `CORREO_SIMULAR_FALLA` | No | `0` | `1` simula que el correo no responde (RF-11-AC-4) |
-| `CORREO_REINTENTO_MINUTOS` | No | `10` | Minutos entre reintentos de un correo |
-| `CORREO_REVISION_SEGUNDOS` | No | `60` | Cada cuánto corre la tarea periódica (reintentos y estancados) |
-| `FRONTEND_URL` | No | `http://localhost:5173` | Base de los enlaces que van en los correos (en Render, la URL del servicio) |
-| `ALMACEN` | No | `local` | Dónde se guardan fotos y videos: `local` (`UPLOAD_DIR`) o `s3` (RNF-08) |
-| `S3_BUCKET` / `S3_PREFIJO` | Con `ALMACEN=s3` | `reportaya-fotos` / `reportaya` | Bucket y carpeta dentro del bucket |
-| `S3_ENDPOINT_URL` / `S3_REGION` | No | vacío = AWS; `https://<cuenta>.r2.cloudflarestorage.com` | Proveedor compatible con S3 (R2, MinIO…). Las credenciales van en `AWS_ACCESS_KEY_ID` y `AWS_SECRET_ACCESS_KEY` |
-| `SMTP_HOST` / `SMTP_PUERTO` | Con `CORREO_MODO=smtp` | `smtp.gmail.com` / `587` | Servidor de correo real |
-| `SMTP_USUARIO` / `SMTP_CONTRASENA` | Con `CORREO_MODO=smtp` | — | Credenciales del buzón que envía |
-| `SMTP_REMITENTE` / `SMTP_SEGURIDAD` | No | `ReportaYa <avisos@su-condominio.mx>` / `starttls` | Remitente y cifrado (`starttls`, `ssl` o `ninguna`) |
-| `RESPALDO_DIR` / `RESPALDO_CONSERVAR` | No | `./respaldos` / `14` | Carpeta de respaldos y cuántos se conservan (RNF-14) |
-| `FRONTEND_DIST` | No | vacío | Solo en un contenedor único (Render): carpeta de la SPA compilada que sirve el API |
+| `JWT_SECRET` | **Yes** | *(random, 32+ characters)* | Signs the JWTs; the backend won't start without it |
+| `JWT_EXPIRATION` | No | `30` | Minutes of inactivity before the session expires (RNF-06) |
+| `DATABASE_PATH` | No | `./reportaya.db` | SQLite file |
+| `HOST` / `PORT` | No | `127.0.0.1` / `8000` | Server address |
+| `API_PREFIX` | No | `/api/v1` | Prefix for every route |
+| `TIMEZONE` | No | `America/Mexico_City` | The condominium's time zone: the database stores UTC and the API responds in this zone |
+| `UPLOAD_DIR` | No | `./uploads` | Folder for photos and videos |
+| `MAX_FOTO_MB` / `MAX_VIDEO_MB` | No | `10` / `50` | RF-05 limits |
+| `CORREO_MODO` | No | `simulado` | `simulado` writes each email as a `.txt`; `smtp` really sends it |
+| `CORREO_BANDEJA_DIR` | No | `./correos` | Folder for simulated emails (activation links land here) |
+| `CORREO_SIMULAR_FALLA` | No | `0` | `1` simulates the mail server not responding (RF-11-AC-4) |
+| `CORREO_REINTENTO_MINUTOS` | No | `10` | Minutes between retries of an email |
+| `CORREO_REVISION_SEGUNDOS` | No | `60` | How often the periodic task runs (retries and stalled reports) |
+| `FRONTEND_URL` | No | `http://localhost:5173` | Base for the links in emails (on Render, the service URL) |
+| `ALMACEN` | No | `local` | Where photos and videos are stored: `local` (`UPLOAD_DIR`) or `s3` (RNF-08) |
+| `S3_BUCKET` / `S3_PREFIJO` | With `ALMACEN=s3` | `reportaya-fotos` / `reportaya` | Bucket and folder inside the bucket |
+| `S3_ENDPOINT_URL` / `S3_REGION` | No | empty = AWS; `https://<account>.r2.cloudflarestorage.com` | S3-compatible provider (R2, MinIO…). Credentials go in `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` |
+| `SMTP_HOST` / `SMTP_PUERTO` | With `CORREO_MODO=smtp` | `smtp.gmail.com` / `587` | Real mail server |
+| `SMTP_USUARIO` / `SMTP_CONTRASENA` | With `CORREO_MODO=smtp` | — | Credentials of the sending mailbox |
+| `SMTP_REMITENTE` / `SMTP_SEGURIDAD` | No | `ReportaYa <avisos@your-condo.mx>` / `starttls` | Sender and encryption (`starttls`, `ssl` or `ninguna`) |
+| `RESPALDO_DIR` / `RESPALDO_CONSERVAR` | No | `./respaldos` / `14` | Backup folder and how many backups to keep (RNF-14) |
+| `FRONTEND_DIST` | No | empty | Single-container only (Render): folder of the built SPA that the API serves |
 
 **Frontend (`frontend/.env`)**
 
-| Variable | Obligatoria | Ejemplo | Propósito |
+| Variable | Required | Example | Purpose |
 |---|---|---|---|
-| `VITE_API_URL` | No | `/api/v1` | URL base del API que usa el navegador |
-| `VITE_BACKEND_URL` | No | `http://127.0.0.1:8000` | Solo en desarrollo: a dónde reenvía Vite `/api/v1` |
+| `VITE_API_URL` | No | `/api/v1` | Base URL of the API used by the browser |
+| `VITE_BACKEND_URL` | No | `http://127.0.0.1:8000` | Development only: where Vite proxies `/api/v1` |
 
-## Aplicación en producción
+## Live app
 
-> **URL: https://reportaya-6guv.onrender.com** · demo pública en Render (plan gratuito). Entre con cualquiera de los usuarios de la tabla anterior y la contraseña `Demo1234!`.
+> **URL: https://reportaya-6guv.onrender.com** · public demo on Render (free plan). Log in with any user from the table above and the password `Demo1234!`.
 >
-> Es una demostración con datos ficticios: el plan gratuito duerme el servicio tras 15 minutos sin uso (la primera visita tarda alrededor de un minuto en despertarlo) y su disco no persiste, así que **la demo se vuelve a cargar en cada arranque** y lo que se capture se pierde al reiniciarse. Para operar el condominio con datos reales se usa el despliegue con Docker Compose de la sección siguiente.
+> It's a demo with fictitious data: the free plan puts the service to sleep after 15 minutes without use (the first visit takes about a minute to wake it up) and its disk is not persistent, so **the demo is reloaded on every start** and anything entered is lost on restart. To run the condominium with real data, use the Docker Compose deployment in the next section.
 
-## Despliegue
+## Deployment
 
-### Demo en Render (un contenedor)
+### Demo on Render (one container)
 
-[`Dockerfile.render`](Dockerfile.render) compila la SPA y la copia junto al API; FastAPI la sirve en el mismo origen (`FRONTEND_DIST`), con el service worker y las rutas de React Router. [`render-entrypoint.sh`](render-entrypoint.sh) prepara la base al arrancar y [`render.yaml`](render.yaml) describe el servicio.
+[`Dockerfile.render`](Dockerfile.render) builds the SPA and copies it next to the API; FastAPI serves it from the same origin (`FRONTEND_DIST`), with the service worker and the React Router routes. [`render-entrypoint.sh`](render-entrypoint.sh) prepares the database on startup and [`render.yaml`](render.yaml) describes the service.
 
-1. En [render.com](https://render.com): **New → Blueprint** y elija este repositorio (o **New → Web Service → Public Git Repository** con su URL, runtime Docker y `Dockerfile.render`).
-2. Render lee `render.yaml`: crea el servicio `reportaya` en el plan gratuito, genera `JWT_SECRET` y deja `DEMO_AL_INICIAR=1`.
-3. Con Blueprint, cada push a `main` vuelve a desplegar. La demo actual se creó como Public Git Repository, así que se vuelve a desplegar desde el panel de Render con **Manual Deploy → Deploy latest commit**. HTTPS lo pone Render (RNF-06).
+1. On [render.com](https://render.com): **New → Blueprint** and choose this repository (or **New → Web Service → Public Git Repository** with its URL, Docker runtime and `Dockerfile.render`).
+2. Render reads `render.yaml`: it creates the `reportaya` service on the free plan, generates `JWT_SECRET` and sets `DEMO_AL_INICIAR=1`.
+3. With Blueprint, every push to `main` redeploys. The current demo was created as a Public Git Repository, so it is redeployed from the Render dashboard with **Manual Deploy → Deploy latest commit**. Render provides HTTPS (RNF-06).
 
-Sin `DEMO_AL_INICIAR`, el arranque crea la base vacía y, si se definen `ADMIN_CORREO` y `ADMIN_NOMBRE`, el primer Administrador. Para que esos datos sobrevivan a un reinicio hace falta un disco persistente de Render (plan de pago) montado en `/data`.
+Without `DEMO_AL_INICIAR`, startup creates an empty database and, if `ADMIN_CORREO` and `ADMIN_NOMBRE` are set, the first Administrator. For that data to survive a restart you need a Render persistent disk (paid plan) mounted at `/data`.
 
-### Producción (Docker Compose)
+### Production (Docker Compose)
 
-La topología es la de [`S05_S06_A1/arquitectura_equipo.md`](S05_S06_A1/arquitectura_equipo.md) (AR-5): **Caddy** (TLS automático, estáticos de la SPA y reenvío de `/api/v1`), el **API** y el servicio de **respaldo**, con volúmenes persistentes para la base, las fotos, los correos y los respaldos. La base es SQLite y la tarea periódica corre dentro del API, así que no hacen falta los contenedores `worker` ni `db` de esa arquitectura.
+The topology is the one in [`S05_S06_A1/arquitectura_equipo.md`](S05_S06_A1/arquitectura_equipo.md) (AR-5): **Caddy** (automatic TLS, SPA static files and `/api/v1` proxy), the **API** and the **backup** service, with persistent volumes for the database, photos, emails and backups. The database is SQLite and the periodic task runs inside the API, so the `worker` and `db` containers from that architecture aren't needed.
 
 ```bash
-# En un servidor con Docker y un dominio que apunte a su IP (puertos 80 y 443 abiertos):
+# On a server with Docker and a domain pointing to its IP (ports 80 and 443 open):
 git clone https://github.com/CLA-TC5062-SN2026/TC5062-5.git && cd TC5062-5
-cp backend/.env.example backend/.env       # JWT_SECRET propio; CORREO_MODO=smtp y ALMACEN=s3 si se usan
-DOMINIO=reportaya.su-dominio.mx docker compose up -d --build
-docker compose exec api python scripts/init_db.py --admin-correo admin@su-condominio.mx --admin-nombre "Nombre Apellido"
-docker compose exec api sh -c 'cat /data/correos/*.txt'    # enlace de activación (con el correo simulado)
-# Para la demo, en lugar del Administrador real:  docker compose exec api python scripts/cargar_demo.py
+cp backend/.env.example backend/.env       # your own JWT_SECRET; CORREO_MODO=smtp and ALMACEN=s3 if used
+DOMINIO=reportaya.your-domain.mx docker compose up -d --build
+docker compose exec api python scripts/init_db.py --admin-correo admin@your-condo.mx --admin-nombre "First Last"
+docker compose exec api sh -c 'cat /data/correos/*.txt'    # activation link (with simulated email)
+# For the demo, instead of a real Administrator:  docker compose exec api python scripts/cargar_demo.py
 ```
 
-Archivos: [`docker-compose.yml`](docker-compose.yml), [`backend/Dockerfile`](backend/Dockerfile), [`frontend/Dockerfile`](frontend/Dockerfile) y [`frontend/Caddyfile`](frontend/Caddyfile). Sin `DOMINIO`, Caddy sirve `https://localhost` con un certificado local.
+Files: [`docker-compose.yml`](docker-compose.yml), [`backend/Dockerfile`](backend/Dockerfile), [`frontend/Dockerfile`](frontend/Dockerfile) and [`frontend/Caddyfile`](frontend/Caddyfile). Without `DOMINIO`, Caddy serves `https://localhost` with a local certificate.
 
-**Respaldos (RNF-14).** El servicio `respaldo` hace una copia al arrancar y luego cada 24 h, y conserva las 14 más recientes en el volumen `respaldos`. Cada copia de la base se hace con la API de respaldo de SQLite, así que es consistente aunque el API esté escribiendo, y se verifica con `PRAGMA integrity_check`. Las fotos van en un `.tar.gz`. Con `ALMACEN=s3`, las fotos se protegen activando el versionado del bucket. Conviene copiar el volumen `respaldos` fuera del servidor, por ejemplo con `rclone` a un almacenamiento barato. Para restaurar:
+**Backups (RNF-14).** The `respaldo` service makes a copy on startup and then every 24 h, and keeps the 14 most recent in the `respaldos` volume. Each database copy uses SQLite's backup API, so it's consistent even while the API is writing, and it's verified with `PRAGMA integrity_check`. Photos go into a `.tar.gz`. With `ALMACEN=s3`, photos are protected by enabling bucket versioning. It's a good idea to copy the `respaldos` volume off the server, for example with `rclone` to cheap storage. To restore:
 
 ```bash
 docker compose run --rm respaldo python scripts/respaldo.py listar
@@ -242,54 +244,54 @@ docker compose run --rm respaldo python scripts/respaldo.py restaurar /respaldos
 docker compose start api
 ```
 
-> GitHub Actions construye las imágenes de Docker Compose en cada push, y Render construye `Dockerfile.render` en cada despliegue.
+> GitHub Actions builds the Docker Compose images on every push, and Render builds `Dockerfile.render` on every deploy.
 
-## Capturas de las vistas principales
+## Screenshots of the main views
 
 | | |
 |---|---|
-| **Residente: alta desde el celular, con el error de validación del SRS** ![Alta con error](docs/capturas/02_error_validacion.png) | **Mantenimiento: asignados por prioridad** ![Asignados](docs/capturas/06_asignados_mantenimiento.png) |
-| **Administración: lista y búsqueda** ![Lista](docs/capturas/04_lista_admin.png) | **Administración: tablero de tiempos, recurrencia y adopción** ![Tablero](docs/capturas/11_tablero.png) |
-| **Detalle cerrado, con evidencia e historial** ![Detalle](docs/capturas/10_cerrado_con_historial.png) | **Residente: confirmación de la reparación** ![Confirmación](docs/capturas/09_confirmado_residente.png) |
-| **Sin señal: el reporte queda «Pendiente» en el dispositivo** ![Pendiente](docs/capturas/17_sin_conexion_pendiente.png) | **Mantenimiento consulta sin señal un asignado ya cargado** ![Sin conexión](docs/capturas/19_sin_conexion_mantenimiento.png) |
+| **Resident: new report from a phone, with the SRS validation error** ![New report with error](docs/capturas/02_error_validacion.png) | **Maintenance: assignments by priority** ![Assignments](docs/capturas/06_asignados_mantenimiento.png) |
+| **Administration: list and search** ![List](docs/capturas/04_lista_admin.png) | **Administration: dashboard of response times, recurrence and adoption** ![Dashboard](docs/capturas/11_tablero.png) |
+| **Closed report detail, with evidence and history** ![Detail](docs/capturas/10_cerrado_con_historial.png) | **Resident: repair confirmation** ![Confirmation](docs/capturas/09_confirmado_residente.png) |
+| **No signal: the report stays «Pendiente» on the device** ![Pending](docs/capturas/17_sin_conexion_pendiente.png) | **Maintenance opens an already-loaded assignment with no signal** ![Offline](docs/capturas/19_sin_conexion_mantenimiento.png) |
 
-Todas las capturas, una por paso del recorrido E2E, están en [`docs/capturas/`](docs/capturas/), junto con el [PDF del tablero](docs/capturas/tablero.pdf).
+All the screenshots, one per step of the E2E walkthrough, are in [`docs/capturas/`](docs/capturas/), along with the [dashboard PDF](docs/capturas/tablero.pdf).
 
-## Estructura del repositorio
+## Repository structure
 
 ```
-backend/                    API FastAPI
+backend/                    FastAPI API
   app/                      main · security · visibilidad · reglas · notificaciones · cuentas · correo · almacen
                             idempotencia · reloj
   app/routers/              auth · catalogo · usuarios · reportes · flujo · archivos · metricas · avisos
-  db/esquema_bd.sql         esquema SQLite (33 tablas, vistas y disparadores)
-  scripts/                  init_db.py (base y primer Administrador) · cargar_demo.py (datos de demostración)
+  db/esquema_bd.sql         SQLite schema (33 tables, views and triggers)
+  scripts/                  init_db.py (database and first Administrator) · cargar_demo.py (demo data)
                             respaldo.py (RNF-14) · prueba_carga.py (RNF-03)
   tests/                    test_reglas.py · test_almacen.py · test_correo.py · test_respaldo.py (pytest)
-                            test_contrato.py (contra el YAML) · conftest.py
-  openapi_equipo.yaml       contrato vivo v1.1.0
-  requirements.txt          dependencias del servidor · requirements-dev.txt: más las de prueba
-frontend/                   SPA React + Vite, instalable (PWA)
-  public/sw.js              service worker: la interfaz abre sin señal
-  src/pages/                Login · Cuenta (activar/recuperar) · Inicio · Reportes · NuevoReporte · DetalleReporte
-                            Avisos · Tablero · Usuarios · Pendientes (envíos sin conexión)
-  src/services/             apiClient (JWT, token renovado, errores, caché sin señal) y un servicio por recurso
-  src/lib/cola.js           cola de envíos en IndexedDB (RNF-11) · context/ColaContext.jsx la procesa
+                            test_contrato.py (against the YAML) · conftest.py
+  openapi_equipo.yaml       living contract v1.1.0
+  requirements.txt          server dependencies · requirements-dev.txt: plus the test ones
+frontend/                   React + Vite SPA, installable (PWA)
+  public/sw.js              service worker: the interface opens with no signal
+  src/pages/                Login · Cuenta (activate/recover) · Inicio · Reportes · NuevoReporte · DetalleReporte
+                            Avisos · Tablero · Usuarios · Pendientes (offline submissions)
+  src/services/             apiClient (JWT, token refresh, errors, offline cache) and one service per resource
+  src/lib/cola.js           submission queue in IndexedDB (RNF-11) · context/ColaContext.jsx processes it
   e2e/                      flujo_demo · sin_conexion · subida_10mb · accesibilidad (Playwright)
-S03_A1 … S09_A1/            entregables previos (SRS, backlog, contrato, arquitectura, code review)
-S11_A1/                     matriz de trazabilidad, retrospectiva y demo
-docs/capturas/              capturas de la interfaz
-docker-compose.yml          producción: Caddy (frontend/Caddyfile) + API + respaldo diario, con volúmenes
-Dockerfile.render           demo en Render: un contenedor (render.yaml, render-entrypoint.sh)
-.github/workflows/ci.yml    integración continua
+S03_A1 … S09_A1/            earlier deliverables (SRS, backlog, contract, architecture, code review)
+S11_A1/                     traceability matrix, retrospective and demo
+docs/capturas/              interface screenshots
+docker-compose.yml          production: Caddy (frontend/Caddyfile) + API + daily backup, with volumes
+Dockerfile.render           Render demo: one container (render.yaml, render-entrypoint.sh)
+.github/workflows/ci.yml    continuous integration
 ```
 
-## Limitaciones conocidas
+## Known limitations
 
-Detalle en la sección 5 de la matriz:
+Details in section 5 of the traceability matrix:
 
-- **SQLite en lugar del PostgreSQL de la arquitectura.** Es una decisión del equipo: un condominio genera hasta 100 reportes al mes y la prueba de carga con 5,000 reportes cumple RNF-03. SQLite admite un solo escritor, así que el API corre en un proceso; si el sistema atendiera varios condominios (EX-07), se cambiaría la base.
-- **La demo pública no guarda datos:** el plan gratuito de Render no tiene disco persistente. Producción con datos reales es Docker Compose.
-- **El correo real y el almacén S3 están implementados y probados con servidores simulados** (aiosmtpd y moto), pero no contra un proveedor real: hacen falta las credenciales del condominio.
-- **Sin conexión, solo el alta y el terminado se guardan para después** (lo que pide RNF-11). Las demás acciones necesitan señal.
-- **RNF-01 en dispositivos reales:** se verificó en Chrome con 360 px de ancho (sin desplazamiento horizontal en las 24 pantallas de la auditoría), no en Safari de iOS ni en un Android de gama básica.
+- **SQLite instead of the PostgreSQL in the architecture.** A team decision: a condominium generates up to 100 reports a month and the load test with 5,000 reports meets RNF-03. SQLite allows a single writer, so the API runs in one process; if the system served several condominiums (EX-07), the database would be changed.
+- **The public demo doesn't keep data:** Render's free plan has no persistent disk. Production with real data is Docker Compose.
+- **Real email and S3 storage are implemented and tested against simulated servers** (aiosmtpd and moto), but not against a real provider: the condominium's credentials are needed.
+- **Offline, only new reports and completions are saved for later** (what RNF-11 requires). Other actions need a connection.
+- **RNF-01 on real devices:** verified in Chrome at 360 px width (no horizontal scrolling on the 24 screens of the audit), not on iOS Safari or a low-end Android phone.
