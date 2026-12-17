@@ -2,6 +2,12 @@
 
 **Sistema de reporte y seguimiento de incidencias de mantenimiento para un condominio** · Equipo 5 · TC5062
 
+> **Sobre este repositorio.** ReportaYa es el proyecto que hice con mi equipo en el curso de desarrollo de software TC5062 de la Maestría en Inteligencia Artificial Aplicada del Tec de Monterrey (otoño de 2026). Lo subo a mi perfil como parte de mi portafolio; el repositorio original del equipo es [CLA-TC5062-SN2026/TC5062-5](https://github.com/CLA-TC5062-SN2026/TC5062-5) y aquí se conserva su historial completo.
+>
+> **Quiénes lo hicimos.** Manuel Medina, Alejandro Arreola, Luis Guerrero y yo, Emmanuel Castañeda «Lupus». Alejandro y Luis escribieron cada uno una versión del SRS, que después unimos entre todos; Manuel hizo los servicios CRUD del backend. Yo me encargué de integrar el frontend (React + Vite), la autenticación con JWT, el despliegue (Docker Compose y Render), la CI y las correcciones finales del flujo de reportes.
+>
+> **Colaboración con Claude.** Trabajé con Claude (Anthropic) como asistente durante el proyecto: me ayudó a proponer y revisar código, documentación y pruebas, y algunos commits aparecen a su nombre. Las decisiones, la revisión de lo que se integró y la entrega son mías y del equipo. La retrospectiva ([`S11_A1/retrospectiva_proyecto.md`](S11_A1/retrospectiva_proyecto.md)) describe cómo usamos el agente en cada fase.
+
 ![Python](https://img.shields.io/badge/Python-3.13-3776AB) ![FastAPI](https://img.shields.io/badge/FastAPI-0.165-009688) ![React](https://img.shields.io/badge/React-19.3-61DAFB) ![Pruebas](https://img.shields.io/badge/pruebas-134%2F134-2ea44f) ![Contrato](https://img.shields.io/badge/contrato-68%2F68_operaciones-2ea44f)
 
 ## Qué problema resuelve
